@@ -30,23 +30,31 @@ spitterCurve = (function()
                    end)()
 
 				   
-data.raw["unit-spawner"]["biter-spawner"].max_count_of_owned_units = math.floor(data.raw["unit-spawner"]["biter-spawner"].max_count_of_owned_units*BiterBias.biterRate*BiterBias.globalSpawnRate)
-data.raw["unit-spawner"]["biter-spawner"].max_friends_around_to_spawn = math.floor(data.raw["unit-spawner"]["biter-spawner"].max_friends_around_to_spawn*BiterBias.biterRate*BiterBias.globalSpawnRate)
+-- Apply modifications to all spawners (supports Bob's enemies and other mods)
+for name, spawner in pairs(data.raw["unit-spawner"]) do
+	local is_biter_spawner = string.find(name, "biter")
+	local is_spitter_spawner = string.find(name, "spitter")
 
-data.raw["unit-spawner"]["biter-spawner"].spawning_cooldown = {360, math.floor(150/(BiterBias.biterRate*BiterBias.globalSpawnRate))} --defaults to {360, 150}
+	if is_biter_spawner then
+		-- Apply biter spawner modifications
+		spawner.max_count_of_owned_units = math.floor(spawner.max_count_of_owned_units * BiterBias.biterRate * BiterBias.globalSpawnRate)
+		spawner.max_friends_around_to_spawn = math.floor(spawner.max_friends_around_to_spawn * BiterBias.biterRate * BiterBias.globalSpawnRate)
+		spawner.spawning_cooldown = {360, math.floor(150 / (BiterBias.biterRate * BiterBias.globalSpawnRate))}
 
-if BiterBias.globalSpawnRate ~= 1.0 then
-	data.raw["unit-spawner"]["spitter-spawner"].max_count_of_owned_units = math.floor(data.raw["unit-spawner"]["spitter-spawner"].max_count_of_owned_units*BiterBias.globalSpawnRate)
-	data.raw["unit-spawner"]["spitter-spawner"].max_friends_around_to_spawn = math.floor(data.raw["unit-spawner"]["spitter-spawner"].max_friends_around_to_spawn*BiterBias.globalSpawnRate)
-	data.raw["unit-spawner"]["spitter-spawner"].spawning_cooldown = {360, math.floor(150/BiterBias.globalSpawnRate)} --defaults to {360, 150}
-end
+		if BiterBias.biggerBiters then
+			spawner.result_units = biterCurve
+		end
 
-if BiterBias.biggerBiters then
-	data.raw["unit-spawner"]["biter-spawner"].result_units = biterCurve
-end
+	elseif is_spitter_spawner then
+		-- Apply spitter spawner modifications
+		if BiterBias.globalSpawnRate ~= 1.0 then
+			spawner.max_count_of_owned_units = math.floor(spawner.max_count_of_owned_units * BiterBias.globalSpawnRate)
+			spawner.max_friends_around_to_spawn = math.floor(spawner.max_friends_around_to_spawn * BiterBias.globalSpawnRate)
+			spawner.spawning_cooldown = {360, math.floor(150 / BiterBias.globalSpawnRate)}
+		end
 
---data.raw["unit-spawner"]["spitter-spawner"].max_count_of_owned_units = math.floor(data.raw["unit-spawner"]["biter-spawner"].max_count_of_owned_units/BiterBias.biterRate)
---data.raw["unit-spawner"]["spitter-spawner"].max_friends_around_to_spawn = math.floor(data.raw["unit-spawner"]["biter-spawner"].max_friends_around_to_spawn/BiterBias.biterRate)
-if BiterBias.biasFactor < 1 then
-	data.raw["unit-spawner"]["spitter-spawner"].result_units = spitterCurve
+		if BiterBias.biasFactor < 1 then
+			spawner.result_units = spitterCurve
+		end
+	end
 end
